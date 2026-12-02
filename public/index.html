@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Season PPG Tracker</title>
+<title>BucketTally — Season Basketball Stats Tracker</title>
+<meta name="description" content="Track live basketball season PPG, player points, season highs, and game-by-game score logs across devices with BucketTally.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -26,6 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,sys
 .wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
 header.board{background:var(--navy);color:var(--on-navy);padding:28px 0 26px;border-bottom:6px solid var(--red)}
 header .wrap{padding-bottom:0}
+.brand{margin:0 0 14px;font:700 clamp(15px,2.6vw,20px)/1.2 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--on-navy);opacity:.85}
 .team{display:block;width:100%;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.3);color:inherit;
   font:700 clamp(30px,6vw,52px)/1.1 "Barlow Condensed",sans-serif;padding:2px 0;margin-bottom:20px}
 .team::placeholder{color:rgba(255,255,255,.55)}
@@ -68,6 +70,7 @@ input:disabled{opacity:1;cursor:default;-webkit-text-fill-color:currentColor;bac
 <body>
 <header class="board">
   <div class="wrap">
+    <h1 class="brand">BucketTally — Season Basketball Stats Tracker</h1>
     <input class="team" id="team" placeholder="Type your team name" aria-label="Team name" maxlength="40">
     <div class="stats">
       <div class="stat"><b id="sPPG">0</b><span>Team points per game</span></div>
