@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Season PPG Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5;--surface:#fff;--ink:#14213d;--muted:#5d6a82;--line:#d3d9e3;
+  --red:#c8102e;--navy:#14213d;--on-navy:#fff;--cell:#f6f8fb;--focus:#c8102e;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1220;--surface:#141c2e;--ink:#eaeef6;--muted:#97a3bb;--line:#2a3550;
+  --red:#ff4d63;--navy:#0a1020;--on-navy:#fff;--cell:#1b2540;--focus:#ff4d63;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0c1220;--surface:#141c2e;--ink:#eaeef6;--muted:#97a3bb;--line:#2a3550;
+  --red:#ff4d63;--navy:#0a1020;--on-navy:#fff;--cell:#1b2540;--focus:#ff4d63;color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
+header.board{background:var(--navy);color:var(--on-navy);padding:28px 0 26px;border-bottom:6px solid var(--red)}
+header .wrap{padding-bottom:0}
+.team{display:block;width:100%;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.3);color:inherit;
+  font:700 clamp(30px,6vw,52px)/1.1 "Barlow Condensed",sans-serif;padding:2px 0;margin-bottom:20px}
+.team::placeholder{color:rgba(255,255,255,.55)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{border-left:3px solid var(--red);padding-left:12px;min-width:0}
+.stat b{display:block;font:700 clamp(30px,6vw,56px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat span{font-size:14px;opacity:.8}
+.stat.lead b{font-size:clamp(22px,4vw,34px);padding-top:6px}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+section{margin-top:32px}
+h2{font:700 28px/1.2 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.hint{color:var(--muted);margin:0 0 12px;font-size:15px}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:600 15px "Barlow Condensed",sans-serif;font-size:16px;color:var(--muted);background:var(--cell);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+td.num{font-variant-numeric:tabular-nums;font-weight:500}
+tr:last-child td{border-bottom:0}
+input{font:inherit;color:inherit;background:var(--cell);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+input:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.pname{width:150px;font-weight:600}
+#log input.pts{width:64px;text-align:center}
+#log input.opp{width:150px}
+#log input.dt{width:140px}
+#log td:first-child,#log th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;color:var(--muted);text-align:center;width:48px}
+#log th:first-child{background:var(--cell)}
+.bar{display:inline-block;height:8px;background:var(--red);border-radius:4px;vertical-align:middle;margin-right:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:600 15px Barlow,sans-serif;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 14px;border-radius:6px;cursor:pointer;min-height:40px}
+button.primary{background:var(--red);border-color:var(--red);color:#fff}
+button.x{padding:2px 9px;min-height:32px;color:var(--muted)}
+.pg{font-size:13px;color:var(--muted);margin-top:28px}
+.mode{margin:20px 0 0;padding:10px 14px;border-left:4px solid var(--red);background:var(--surface);border-radius:4px;font-size:15px}
+body.ro .edit-only{display:none}
+.rrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.err{color:var(--red);font-size:14px;display:block}
+input:disabled{opacity:1;cursor:default;-webkit-text-fill-color:currentColor;background:transparent;border-color:transparent}
+</style>
+</head>
+<body>
+<header class="board">
+  <div class="wrap">
+    <input class="team" id="team" placeholder="Type your team name" aria-label="Team name" maxlength="40">
+    <div class="stats">
+      <div class="stat"><b id="sPPG">0</b><span>Team points per game</span></div>
+      <div class="stat"><b id="sGP">0</b><span>Games played</span></div>
+      <div class="stat"><b id="sTot">0</b><span>Total team points</span></div>
+      <div class="stat lead"><b id="sLead">—</b><span>Scoring leader</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="mode" id="mode" role="status"></p>
+  <div class="mode" id="room"></div>
+  <section>
+    <h2>Player season stats</h2>
+    <p class="hint">Type your players’ names here. Stats fill in from the game log below.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Player</th><th>Games</th><th>Points</th><th>PPG</th><th>Season high</th><th>Share of team points</th><th></th></tr></thead>
+      <tbody id="roster"></tbody>
+    </table></div>
+    <div class="row"><button id="addP" class="edit-only">Add player</button><span class="hint" id="pCount" style="align-self:center;margin:0"></span></div>
+  </section>
+
+  <section>
+    <h2>Game-by-game score log</h2>
+    <p class="hint">Enter each player’s points for a game. Leave a box empty if they didn’t play. Team total adds up automatically, or type your own.</p>
+    <div class="scroll" style="max-height:70vh"><table id="log"><thead></thead><tbody></tbody></table></div>
+  </section>
+
+  <div class="row">
+    <button id="csv">Download CSV</button>
+    <button id="reset" class="edit-only">Clear everything</button>
+  </div>
+  <p class="pg">The mod enters scores. Teammates open the team link to watch them update.</p>
+</main>
+
+<script>
+const MAXG=30, MAXP=15, KEY='ppg-tracker-v1';
+let S=load();
+function blank(){return{team:'',players:Array.from({length:10},()=>''),games:Array.from({length:MAXG},()=>({d:'',o:'',t:'',p:[]}))}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players&&s.games&&s.games.length===MAXG)return s}catch(e){}return blank()}
+let mode='local',code=null,pin=null,timer=null,writing=false,dirty=false,lastV='';
+const MSG={local:'Personal tracker. Your scores are saved only in this browser. Create a team to share live scores.',edit:'Mod mode. Everything you enter is saved to the team and teammates see it live.',view:'Team view. Scores update when the mod adds them. Mods can enter their PIN below to edit.'};
+const pinsGet=()=>{try{return JSON.parse(localStorage.getItem('ppg-pins'))||{}}catch(e){return{}}};
+function pinSet(c,p){const o=pinsGet();if(p)o[c]=p;else delete o[c];try{localStorage.setItem('ppg-pins',JSON.stringify(o))}catch(e){}}
+function setStatus(t){$('mode').textContent=t}
+function applyMode(){
+  document.body.classList.toggle('ro',mode==='view');
+  document.querySelectorAll('input').forEach(i=>{if(!i.closest('#room'))i.disabled=mode==='view'});
+  setStatus(MSG[mode]);
+}
+function save(){
+  if(mode==='local'){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  else if(mode==='edit'){dirty=true;clearTimeout(timer);timer=setTimeout(flush,700)}
+}
+async function api(method,path,payload,p){
+  const r=await fetch('/api/teams'+path,{method,headers:{'Content-Type':'application/json',...(p?{'x-mod-pin':p}:{})},body:payload?JSON.stringify(payload):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(d.error||'Something went wrong');e.status=r.status;throw e}
+  return d;
+}
+async function flush(){
+  if(writing){timer=setTimeout(flush,300);return}
+  if(!dirty)return;
+  dirty=false;writing=true;
+  try{const r=await api('PUT','/'+code,{state:S},pin);lastV=r.v;setStatus('Saved. Teammates see changes within a few seconds.')}
+  catch(e){
+    if(e.status===403||e.status===429){pinSet(code,null);pin=null;mode='view';applyMode();roomUI();setStatus(e.message+'. You are in view mode.')}
+    else{dirty=true;setStatus('Couldn\u2019t save: '+e.message+'. Retrying\u2026');clearTimeout(timer);timer=setTimeout(flush,4000)}
+  }
+  writing=false;
+}
+async function poll(){
+  if(!code||dirty||writing||document.hidden)return;
+  if(mode==='edit'&&document.activeElement&&document.activeElement.tagName==='INPUT')return;
+  try{const d=await api('GET','/'+code);
+    if(d.v!==lastV&&!dirty&&!writing){lastV=d.v;S=d.state;build()}}catch(e){}
+}
+async function joinTeam(c){
+  c=c.trim().toUpperCase();
+  const d=await api('GET','/'+c);
+  code=c;pin=pinsGet()[c]||null;mode=pin?'edit':'view';
+  lastV=d.v;S=d.state;
+  history.replaceState(null,'','?team='+c);
+  build();roomUI();
+}
+async function createTeam(name,p){
+  if(!/^\d{4,8}$/.test(p))throw new Error('Pick a PIN with 4 to 8 digits');
+  if(mode==='local'&&name.trim())S.team=name.trim();
+  const d=await api('POST','',{state:S,pin:p});
+  pinSet(d.code,p);
+  await joinTeam(d.code);
+}
+function roomUI(){
+  const r=$('room');
+  if(!code){
+    r.innerHTML='<b>Share scores with your team</b>'+
+      '<div class="rrow"><input id="nm" placeholder="Team name" maxlength="40" aria-label="Team name"><input id="pn" type="password" inputmode="numeric" maxlength="8" placeholder="Mod PIN (4\u20138 digits)" aria-label="Mod PIN"><button class="primary" data-act="create">Create team</button></div>'+
+      '<div class="rrow"><input id="cd" placeholder="Team code" maxlength="6" aria-label="Team code"><button data-act="join">Join team</button></div><span id="rerr" class="err"></span>';
+  }else{
+    r.innerHTML='<b>Team code: '+esc(code)+'</b> <span class="hint">Share the team link so teammates can watch live.</span>'+
+      '<div class="rrow"><button data-act="cl">Copy team link</button>'+
+      (mode==='view'?'<input id="pn" type="password" inputmode="numeric" maxlength="8" placeholder="Mod PIN" aria-label="Mod PIN"><button data-act="login">Enter as mod</button>':'<button data-act="logout">Stop editing</button>')+
+      '<button data-act="leave">Leave team</button></div><span id="rerr" class="err"></span>';
+  }
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,err=t=>{const x=$('rerr');if(x)x.textContent=t};
+  const link=location.origin+location.pathname+'?team='+code;
+  try{
+    err('');
+    if(act==='create')await createTeam($('nm').value,$('pn').value);
+    else if(act==='join')await joinTeam($('cd').value);
+    else if(act==='login'){const p=$('pn').value;await api('POST','/'+code+'/login',null,p);pinSet(code,p);pin=p;mode='edit';build();roomUI()}
+    else if(act==='logout'){pinSet(code,null);pin=null;mode='view';build();roomUI()}
+    else if(act==='cl'){try{await navigator.clipboard.writeText(link);b.textContent='Copied'}catch(_){prompt('Copy this link:',link)}}
+    else if(act==='leave'){code=null;pin=null;mode='local';lastV='';history.replaceState(null,'',location.pathname);S=load();build();roomUI()}
+  }catch(x){err(x.message)}
+});
+setInterval(poll,5000);
+const $=id=>document.getElementById(id);
+const num=v=>(v===''||v==null||isNaN(+v))?null:+v;
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const nm=i=>S.players[i].trim()||'Player '+(i+1);
+const f1=n=>(Math.round(n*10)/10).toFixed(1).replace(/\.0$/,'');
+
+function gameTotal(g){
+  const t=num(g.t); if(t!==null) return t;
+  let any=false,sum=0;
+  S.players.forEach((_,i)=>{const v=num(g.p[i]);if(v!==null){any=true;sum+=v}});
+  return any?sum:null;
+}
+
+function build(){
+  $('team').value=S.team;
+  $('roster').innerHTML=S.players.map((n,i)=>`<tr>
+    <td><input class="pname" data-i="${i}" value="${esc(n)}" placeholder="Player ${i+1}" aria-label="Player ${i+1} name" maxlength="30"></td>
+    <td class="num" id="gp${i}"></td><td class="num" id="tp${i}"></td><td class="num" id="pp${i}"></td>
+    <td class="num" id="hi${i}"></td><td class="num" id="sh${i}"></td>
+    <td><button class="x edit-only" data-del="${i}" aria-label="Remove ${esc(nm(i))}">✕</button></td></tr>`).join('');
+  $('log').tHead.innerHTML='<tr><th>#</th><th>Date</th><th>Opponent</th><th>Team total</th>'+
+    S.players.map((_,i)=>`<th data-h="${i}">${esc(nm(i))}</th>`).join('')+'</tr>';
+  $('log').tBodies[0].innerHTML=S.games.map((g,k)=>`<tr>
+    <td>${k+1}</td>
+    <td><input class="dt" type="date" data-g="${k}" data-f="d" value="${esc(g.d)}" aria-label="Game ${k+1} date"></td>
+    <td><input class="opp" data-g="${k}" data-f="o" value="${esc(g.o)}" placeholder="Opponent" aria-label="Game ${k+1} opponent"></td>
+    <td><input class="pts" type="number" min="0" inputmode="numeric" data-g="${k}" data-f="t" id="tt${k}" value="${esc(g.t)}" aria-label="Game ${k+1} team total"></td>`+
+    S.players.map((_,i)=>`<td><input class="pts" type="number" min="0" inputmode="numeric" data-g="${k}" data-p="${i}" value="${esc(g.p[i]??'')}" aria-label="Game ${k+1} ${esc(nm(i))} points"></td>`).join('')+'</tr>').join('');
+  $('addP').disabled=S.players.length>=MAXP;
+  $('pCount').textContent=S.players.length+' of '+MAXP+' players';
+  stats();applyMode();
+}
+
+function stats(){
+  const totals=S.games.map(gameTotal);
+  const played=totals.filter(t=>t!==null);
+  const teamSum=played.reduce((a,b)=>a+b,0);
+  S.games.forEach((g,k)=>{const el=$('tt'+k);if(el)el.placeholder=num(g.t)===null&&totals[k]!==null?String(totals[k]):''});
+  $('sGP').textContent=played.length;
+  $('sTot').textContent=teamSum;
+  $('sPPG').textContent=played.length?f1(teamSum/played.length):'0';
+  let best=-1,names=[];
+  S.players.forEach((_,i)=>{
+    const v=S.games.map(g=>num(g.p[i])).filter(x=>x!==null);
+    const tot=v.reduce((a,b)=>a+b,0), ppg=v.length?tot/v.length:0;
+    $('gp'+i).textContent=v.length;$('tp'+i).textContent=tot;$('pp'+i).textContent=f1(ppg);
+    $('hi'+i).textContent=v.length?Math.max(...v):0;
+    const sh=teamSum?tot/teamSum:0;
+    $('sh'+i).innerHTML=`<span class="bar" style="width:${Math.round(sh*60)}px"></span>${Math.round(sh*100)}%`;
+    if(v.length&&ppg>0){if(ppg>best+1e-9){best=ppg;names=[nm(i)]}else if(Math.abs(ppg-best)<1e-9)names.push(nm(i))}
+  });
+  $('sLead').textContent=names.length?names.join(', ')+' ('+f1(best)+' PPG)':'—';
+}
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='team'){S.team=t.value}
+  else if(t.dataset.i!==undefined){const i=+t.dataset.i;S.players[i]=t.value;
+    const h=document.querySelector(`[data-h="${i}"]`);if(h)h.textContent=nm(i);}
+  else if(t.dataset.g!==undefined){const g=S.games[+t.dataset.g];
+    if(t.dataset.p!==undefined)g.p[+t.dataset.p]=t.value;else g[t.dataset.f]=t.value;}
+  else return;
+  save();stats();
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='addP'&&S.players.length<MAXP){S.players.push('');save();build()}
+  else if(t.dataset.del!==undefined){
+    const i=+t.dataset.del;
+    if(S.players.length<=1)return;
+    if(S.players[i].trim()&&!confirm('Remove '+S.players[i].trim()+' and their points?'))return;
+    S.players.splice(i,1);S.games.forEach(g=>g.p.splice(i,1));save();build();
+  }
+  else if(t.id==='reset'){if(confirm('Clear the team name, players and every score? This can’t be undone.')){S=blank();save();build()}}
+  else if(t.id==='csv'){
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=[['Game','Date','Opponent','Team total',...S.players.map((_,i)=>nm(i))]];
+    S.games.forEach((g,k)=>{const tt=gameTotal(g);if(tt!==null||g.d||g.o)rows.push([k+1,g.d,g.o,tt??'',...S.players.map((_,i)=>g.p[i]??'')])});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));
+    a.download=(S.team.trim()||'season')+'-ppg.csv';document.body.appendChild(a);a.click();a.remove();
+  }
+});
+build();roomUI();
+(async()=>{
+  const q=new URLSearchParams(location.search).get('team');
+  if(!q)return;
+  try{await joinTeam(q)}catch(e){const x=$('rerr');if(x)x.textContent=e.message}
+})();
+</script>
+</body>
+</html>
